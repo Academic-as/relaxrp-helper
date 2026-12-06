@@ -7,45 +7,80 @@
   <link rel="icon" type="image/png" href="Academic.png">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="models-page">
   <main class="wide-page">
-    <a href="index.html">← На главную</a>
-    <h1>Модели для Outfitters</h1>
-    <p class="muted">Каталог ссылок на модели для Garry's Mod. Добавленные модели сохраняются только в этом браузере.</p>
+    <a class="models-back" href="index.html">← На главную</a>
+    <header class="models-hero">
+      <p class="models-eyebrow"><span aria-hidden="true"></span> GARRY'S MOD · OUTFITTERS</p>
+      <h1>Модели Outfitters</h1>
+      <p class="muted">Готовые сборки и ваша личная коллекция.</p>
+    </header>
 
-    <section class="card model-howto">
-      <strong>Как добавить модель</strong>
-      <p class="muted">Вставьте ссылку на страницу модели в Steam Workshop, а также прямую ссылку на картинку-превью. Укажите размер, если он известен. Steam не предоставляет эти данные для автоматического чтения на статическом сайте.</p>
-    </section>
+    <details class="model-howto">
+      <summary>
+        <span class="model-howto-icon" aria-hidden="true">i</span>
+        <span class="model-howto-label">
+          <strong>Как добавлять модели</strong>
+          <small>Workshop · превью · размер файла</small>
+        </span>
+        <span class="model-howto-chevron" aria-hidden="true">⌄</span>
+      </summary>
+      <div class="model-howto-content">
+        <p>Укажите ссылку на Workshop и, если есть, прямую ссылку на превью. Размер можно вписать вручную: статический сайт не может получить эти данные из Steam автоматически.</p>
+      </div>
+    </details>
 
     <nav class="model-tabs" id="modelTabs" aria-label="Категории моделей">
       <button class="model-tab" type="button" data-category="ready" aria-pressed="false">Готовые / проверенные</button>
       <button class="model-tab" type="button" data-category="mine" aria-pressed="true">Мои</button>
     </nav>
+    <div class="model-filters" id="modelFilters" hidden>
+      <label class="model-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="modelSearch" type="search" placeholder="Поиск по названию или роли" aria-label="Поиск моделей по названию или роли">
+      </label>
+      <div class="model-role-filters" id="roleFilters" role="group" aria-label="Фильтр по роли"></div>
+    </div>
     <p class="muted model-status" id="modelStatus" role="status"></p>
     <section id="myModels">
-      <div class="model-tools" aria-label="Перенос каталога">
-        <button class="chip" id="exportModels" type="button">Экспортировать JSON</button>
-        <button class="chip" id="downloadModels" type="button">Скачать резервную копию</button>
-        <button class="chip" id="importModels" type="button">Импортировать JSON</button>
-        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      <div class="model-collection-tools">
+        <details class="model-transfer">
+          <summary>Импорт / экспорт</summary>
+          <div class="model-transfer-content">
+            <div class="model-tools" aria-label="Перенос каталога">
+              <button class="chip" id="exportModels" type="button">Экспортировать JSON</button>
+              <button class="chip" id="downloadModels" type="button">Скачать резервную копию</button>
+              <button class="chip" id="importModels" type="button">Импортировать JSON</button>
+              <input id="importFile" type="file" accept=".json,application/json" hidden>
+            </div>
+            <p class="muted model-transfer-note">Импорт добавляет новые модели и пропускает дубликаты ссылок.</p>
+          </div>
+        </details>
+        <details class="model-add" id="modelAdd">
+          <summary><span id="modelAddLabel">＋ Добавить модель</span></summary>
+          <form class="card model-form" id="modelForm">
+            <label>Название модели
+              <input id="modelTitle" required maxlength="80" placeholder="Например: Охранник комплекса">
+            </label>
+            <label>Роль
+              <input id="modelRole" maxlength="60" placeholder="Медик, СПС или SCP-166">
+            </label>
+            <label>Ссылка на модель
+              <input id="modelUrl" type="url" required placeholder="https://steamcommunity.com/sharedfiles/filedetails/?id=...">
+            </label>
+            <label>Прямая ссылка на картинку-превью
+              <input id="modelImage" type="url" placeholder="https://.../preview.jpg">
+            </label>
+            <label>Размер файла (МБ)
+              <input id="modelSize" type="number" min="0" step="0.01" placeholder="Например: 24.5">
+            </label>
+            <div class="model-form-actions">
+              <button class="btn primary" id="saveModel" type="submit">Добавить модель</button>
+              <button class="chip" id="cancelModelEdit" type="button" hidden>Отмена</button>
+            </div>
+          </form>
+        </details>
       </div>
-      <p class="muted model-transfer-note">Экспорт копирует каталог в буфер обмена, скачивание сохраняет файл JSON. Импорт добавляет новые записи и пропускает модели с уже имеющейся ссылкой.</p>
-      <form class="card model-form" id="modelForm">
-        <label>Название модели
-          <input id="modelTitle" required maxlength="80" placeholder="Например: Охранник комплекса">
-        </label>
-        <label>Ссылка на модель
-          <input id="modelUrl" type="url" required placeholder="https://steamcommunity.com/sharedfiles/filedetails/?id=...">
-        </label>
-        <label>Прямая ссылка на картинку-превью
-          <input id="modelImage" type="url" placeholder="https://.../preview.jpg">
-        </label>
-        <label>Размер файла (МБ)
-          <input id="modelSize" type="number" min="0" step="0.01" placeholder="Например: 24.5">
-        </label>
-        <button class="btn primary" type="submit">Добавить модель</button>
-      </form>
     </section>
     <div class="model-grid" id="modelGrid"></div>
   </main>

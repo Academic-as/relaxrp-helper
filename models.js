@@ -38,9 +38,27 @@ function element(tag, props = {}) {
   return Object.assign(document.createElement(tag), props);
 }
 
+function copyTextFallback(text) {
+  const field = element('textarea', { value: text });
+  field.setAttribute('readonly', '');
+  field.style.position = 'fixed';
+  field.style.opacity = '0';
+  document.body.append(field);
+  field.select();
+  const copied = document.execCommand('copy');
+  field.remove();
+  return copied;
+}
+
 let models = loadModels();
 let toastTimer;
 let category = 'mine';
+let selectedRole = '';
+let editingModelId = null;
+
+function normalizeText(value) {
+  return String(value || '').trim().toLocaleLowerCase('ru').replace(/ё/g, 'е');
+}
 
 function showToast(message) {
   $('toast').textContent = message;
@@ -66,6 +84,8 @@ function modelCard(model, removable) {
 
   const details = element('div', { className: 'model-details' });
   details.append(element('h2', { textContent: model.title }));
+  const role = typeof model.role === 'string' ? model.role.trim() : '';
+  if (role) details.append(element('span', { className: 'model-role', textContent: role }));
   if (Number.isFinite(model.size) && model.size >= 0) {
     details.append(element('p', { className: 'model-size', textContent: `Размер: ${model.size} МБ` }));
   } else {
@@ -79,16 +99,31 @@ function modelCard(model, removable) {
     rel: 'noopener noreferrer',
     textContent: 'Открыть в Workshop ↗'
   });
-  details.append(link);
+  const actions = element('div', { className: 'model-actions' });
+  actions.append(link);
   if (removable) {
+    const edit = element('button', { className: 'chip', type: 'button', textContent: 'Изменить' });
+    edit.addEventListener('click', () => startModelEdit(model));
+    const copy = element('button', { className: 'chip', type: 'button', textContent: 'Копировать ссылку' });
+    copy.addEventListener('click', async () => {
+      const url = safeWebUrl(model.url);
+      if (!url) return showToast('Не удалось скопировать: ссылка модели некорректна');
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        if (!copyTextFallback(url)) return showToast('Не удалось скопировать ссылку');
+      }
+      showToast('Ссылка скопирована');
+    });
     const remove = element('button', { className: 'chip', type: 'button', textContent: 'Удалить' });
     remove.addEventListener('click', () => {
       if (!confirm(`Удалить модель «${model.title}» из этого браузера?`)) return;
       models = models.filter(item => item.id !== model.id);
       if (saveModels()) render();
     });
-    details.append(remove);
+    actions.append(edit, copy, remove);
   }
+  details.append(actions);
   card.append(imageBox, details);
   return card;
 }
@@ -96,13 +131,48 @@ function modelCard(model, removable) {
 function render() {
   const ready = category === 'ready';
   const list = ready ? READY_MODELS : models;
+  const query = normalizeText($('modelSearch').value);
+  const roles = new Map();
+  list.forEach(model => {
+    const label = typeof model.role === 'string' ? model.role.trim() : '';
+    const key = normalizeText(label);
+    if (key) {
+      const current = roles.get(key);
+      roles.set(key, { label: current?.label || label, count: (current?.count || 0) + 1 });
+    }
+  });
+  if (selectedRole && !roles.has(selectedRole)) selectedRole = '';
+  const filtered = list.filter(model =>
+    (!selectedRole || normalizeText(model.role) === selectedRole) &&
+    (!query || normalizeText(`${model.title} ${model.role || ''}`).includes(query))
+  );
+
   $('myModels').hidden = ready;
-  $('modelGrid').replaceChildren(...list.map(model => modelCard(model, !ready)));
-  $('modelStatus').textContent = list.length
-    ? `${ready ? 'Готовых / проверенных моделей' : 'Моих моделей'}: ${list.length}`
-    : ready
+  $('modelFilters').hidden = list.length === 0;
+  const roleOptions = [...roles.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label, 'ru'));
+  const roleButtons = [
+    { key: '', label: 'Все роли', count: list.length },
+    ...roleOptions.map(([key, role]) => ({ key, label: role.label, count: role.count }))
+  ].map(role => {
+    const button = element('button', {
+      className: 'role-filter' + (selectedRole === role.key ? ' active' : ''),
+      type: 'button',
+      textContent: `${role.label} · ${role.count}`
+    });
+    button.dataset.role = role.key;
+    return button;
+  });
+  $('roleFilters').replaceChildren(...roleButtons);
+  $('modelGrid').replaceChildren(...filtered.map(model => modelCard(model, !ready)));
+  $('modelStatus').textContent = !list.length
+    ? ready
       ? 'Проверенные модели пока не добавлены.'
-      : 'У вас пока нет моделей. Добавьте первую с помощью формы ниже.';
+      : 'Пока нет моделей в вашей коллекции.'
+    : !filtered.length
+      ? 'По выбранным условиям ничего не найдено.'
+      : query || selectedRole
+        ? `Найдено моделей: ${filtered.length}`
+        : `${ready ? 'Готовых / проверенных моделей' : 'Моих моделей'}: ${list.length}`;
   [...$('modelTabs').querySelectorAll('.model-tab')].forEach(button => {
     const selected = button.dataset.category === category;
     button.classList.toggle('active', selected);
@@ -112,10 +182,46 @@ function render() {
   });
 }
 
+function startModelEdit(model) {
+  editingModelId = model.id;
+  $('modelTitle').value = model.title;
+  $('modelRole').value = typeof model.role === 'string' ? model.role : '';
+  $('modelUrl').value = model.url;
+  $('modelImage').value = typeof model.image === 'string' ? model.image : '';
+  $('modelSize').value = Number.isFinite(model.size) ? String(model.size) : '';
+  $('modelAdd').open = true;
+  $('modelAddLabel').textContent = 'Редактирование модели';
+  $('saveModel').textContent = 'Сохранить изменения';
+  $('cancelModelEdit').hidden = false;
+  $('modelForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  $('modelTitle').focus({ preventScroll: true });
+}
+
+function resetModelEdit(close = false) {
+  editingModelId = null;
+  $('modelForm').reset();
+  $('modelAddLabel').textContent = '＋ Добавить модель';
+  $('saveModel').textContent = 'Добавить модель';
+  $('cancelModelEdit').hidden = true;
+  if (close) $('modelAdd').open = false;
+}
+
+$('cancelModelEdit').addEventListener('click', () => resetModelEdit(true));
+
 $('modelTabs').addEventListener('click', event => {
   const button = event.target.closest('.model-tab');
   if (!button) return;
   category = button.dataset.category;
+  selectedRole = '';
+  $('modelSearch').value = '';
+  render();
+});
+
+$('modelSearch').addEventListener('input', render);
+$('roleFilters').addEventListener('click', event => {
+  const button = event.target.closest('button[data-role]');
+  if (!button) return;
+  selectedRole = button.dataset.role;
   render();
 });
 
@@ -154,6 +260,9 @@ $('importFile').addEventListener('change', async event => {
         throw new Error(`Запись ${index + 1} имеет неверный формат`);
       }
       const title = typeof item.title === 'string' ? item.title.trim() : '';
+      const role = item.role === undefined || item.role === null
+        ? ''
+        : typeof item.role === 'string' ? item.role.trim() : null;
       const url = typeof item.url === 'string' ? safeWebUrl(item.url) : '';
       const imageInput = typeof item.image === 'string' ? item.image.trim() : '';
       const image = imageInput ? safeWebUrl(imageInput) : '';
@@ -161,11 +270,12 @@ $('importFile').addEventListener('change', async event => {
       if (!title || title.length > 80 || !url) {
         throw new Error(`Проверьте название и ссылку у записи ${index + 1}`);
       }
+      if (role === null || role.length > 60) throw new Error(`Проверьте роль у записи ${index + 1}`);
       if (imageInput && !image) throw new Error(`Некорректная ссылка на превью в записи ${index + 1}`);
       if (size !== null && (!Number.isFinite(size) || size < 0)) {
         throw new Error(`Некорректный размер в записи ${index + 1}`);
       }
-      return { title, url, image, size };
+      return { title, role, url, image, size };
     });
 
     const existingUrls = new Set(models.map(model => safeWebUrl(model.url)));
@@ -190,6 +300,7 @@ $('importFile').addEventListener('change', async event => {
 $('modelForm').addEventListener('submit', event => {
   event.preventDefault();
   const title = $('modelTitle').value.trim();
+  const role = $('modelRole').value.trim();
   const url = safeWebUrl($('modelUrl').value.trim());
   const imageInput = $('modelImage').value.trim();
   const image = imageInput ? safeWebUrl(imageInput) : '';
@@ -200,14 +311,19 @@ $('modelForm').addEventListener('submit', event => {
   if (imageInput && !image) return showToast('Ссылка на превью должна начинаться с http:// или https://');
   if (sizeInput && (!Number.isFinite(size) || size < 0)) return showToast('Укажите корректный размер файла');
 
-  models = [...models, { id: `model-${Date.now()}-${Math.random().toString(36).slice(2)}`, title, url, image, size }];
+  const isEditing = editingModelId !== null;
+  const previousModels = models;
+  const model = { id: editingModelId || `model-${Date.now()}-${Math.random().toString(36).slice(2)}`, title, role, url, image, size };
+  models = isEditing
+    ? models.map(item => item.id === editingModelId ? model : item)
+    : [...models, model];
   if (!saveModels()) {
-    models.pop();
+    models = previousModels;
     return;
   }
-  event.currentTarget.reset();
+  resetModelEdit(isEditing);
   render();
-  showToast('Модель добавлена');
+  showToast(isEditing ? 'Изменения сохранены' : 'Модель добавлена');
 });
 
 render();
