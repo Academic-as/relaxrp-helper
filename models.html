@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Модели для Outfitters</title>
+  <link rel="icon" type="image/png" href="Academic.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wide-page">
+    <a href="index.html">← На главную</a>
+    <h1>Модели для Outfitters</h1>
+    <p class="muted">Каталог ссылок на модели для Garry's Mod. Добавленные модели сохраняются только в этом браузере.</p>
+
+    <section class="card model-howto">
+      <strong>Как добавить модель</strong>
+      <p class="muted">Вставьте ссылку на страницу модели в Steam Workshop, а также прямую ссылку на картинку-превью. Укажите размер, если он известен. Steam не предоставляет эти данные для автоматического чтения на статическом сайте.</p>
+    </section>
+
+    <nav class="model-tabs" id="modelTabs" aria-label="Категории моделей">
+      <button class="model-tab" type="button" data-category="ready" aria-pressed="false">Готовые / проверенные</button>
+      <button class="model-tab" type="button" data-category="mine" aria-pressed="true">Мои</button>
+    </nav>
+    <p class="muted model-status" id="modelStatus" role="status"></p>
+    <section id="myModels">
+      <div class="model-tools" aria-label="Перенос каталога">
+        <button class="chip" id="exportModels" type="button">Экспортировать JSON</button>
+        <button class="chip" id="downloadModels" type="button">Скачать резервную копию</button>
+        <button class="chip" id="importModels" type="button">Импортировать JSON</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+      <p class="muted model-transfer-note">Экспорт копирует каталог в буфер обмена, скачивание сохраняет файл JSON. Импорт добавляет новые записи и пропускает модели с уже имеющейся ссылкой.</p>
+      <form class="card model-form" id="modelForm">
+        <label>Название модели
+          <input id="modelTitle" required maxlength="80" placeholder="Например: Охранник комплекса">
+        </label>
+        <label>Ссылка на модель
+          <input id="modelUrl" type="url" required placeholder="https://steamcommunity.com/sharedfiles/filedetails/?id=...">
+        </label>
+        <label>Прямая ссылка на картинку-превью
+          <input id="modelImage" type="url" placeholder="https://.../preview.jpg">
+        </label>
+        <label>Размер файла (МБ)
+          <input id="modelSize" type="number" min="0" step="0.01" placeholder="Например: 24.5">
+        </label>
+        <button class="btn primary" type="submit">Добавить модель</button>
+      </form>
+    </section>
+    <div class="model-grid" id="modelGrid"></div>
+  </main>
+  <div id="toast" role="status"></div>
+  <script src="models.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Справка</title>
+  <link rel="icon" href="Academic.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wide-page">
+    <a href="index.html">← На главную</a>
+    <h1>Справка</h1>
+    <p class="muted">Профессии и SCP: особенности для RP.</p>
+    <input id="search" type="search" placeholder="Поиск по всем ролям" aria-label="Поиск">
+    <div class="layout">
+      <div>
+        <button class="btn" id="toggle" type="button">☰ Список ролей</button>
+        <nav id="menu" aria-label="Роли"></nav>
+      </div>
+      <div>
+    <p class="muted" id="status" role="status"></p>
+    <div class="legend" aria-label="Что означают цвета">
+      <span class="key no"><b>Запрещено</b>нельзя делать</span>
+      <span class="key yes"><b>Разрешено</b>можно делать</span>
+      <span class="key note"><b>Важно</b>исключения и обязанности</span>
+      <span class="key time"><b>Сроки</b>минуты, часы, дни</span>
+      <span class="key cmd"><b>/команда</b>пишется в чат</span>
+    </div>
+    <div id="content"></div>
+      </div>
+    </div>
+  </main>
+  <script src="rules.js"></script>
+  <script src="curated.js"></script>
+  <script src="curated-staff.js"></script>
+  <script src="curated-guard.js"></script>
+  <script src="curated-factions.js"></script>
+  <script src="curated-keter.js"></script>
+  <script src="curated-euclid.js"></script>
+  <script src="reference.js"></script>
+</body>
+</html>

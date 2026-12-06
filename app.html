@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RP-команды</title>
+  <link rel="icon" type="image/png" href="Academic.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wide-page">
+    <a href="index.html">← На главную</a>
+    <h1>RP-команды</h1>
+    <p class="muted">Заполните поля, нажмите на команду, чтобы скопировать, и вставьте в чат.</p>
+    <input id="search" type="search" placeholder="Поиск по всем командам (клавиша /)" aria-label="Поиск">
+    <div class="shell">
+    <nav id="tabs" aria-label="Разделы"></nav>
+    <div class="content">
+    <div class="style-bar">
+      <strong>Стиль текста</strong>
+      <label for="color">Цвет:</label>
+      <select id="color"></select>
+      <input id="hex" type="color" aria-label="Свой оттенок">
+      <label><input id="flash" type="checkbox"> Мигание</label>
+      <button class="chip" id="clear" type="button">Стереть все поля</button>
+    </div>
+
+    <section id="mine" hidden>
+      <div class="card howto">
+        <h2>Как работает вкладка «Мои»</h2>
+        <ol>
+          <li><b>Придумайте команду.</b> Впишите название, выберите <code>/rp</code>, <code>/me</code>, <code>/do</code> или «без команды» и напишите текст.</li>
+          <li><b>Добавьте поля и цвета.</b> Кнопка «＋ Поле» вставляет <code>***</code>: на карточке там появится окошко для ввода (имя, номер SCP). Слово можно выделить и покрасить, а весь текст сделать цветным, радужным или мигающим.</li>
+          <li><b>Сохраните.</b> Команда появится в списке ниже: копируется, ищется и добавляется в избранное как обычная.</li>
+        </ol>
+        <p class="muted">Команды хранятся только в этом браузере и не видны другим. Чтобы перенести их на другой компьютер, нажмите «Экспорт» и вставьте скопированное через «Импорт».</p>
+        <div class="row"><button class="chip" id="export" type="button">Экспорт</button><button class="chip" id="import" type="button">Импорт</button></div>
+      </div>
+
+      <form class="card builder" id="create">
+        <div class="fields">
+          <h2 id="formTitle">Новая команда</h2>
+          <label>Название<input id="newTitle" placeholder="Например: Поздороваться" maxlength="60"></label>
+          <label>Команда
+            <select id="newType"><option value="/rp">/rp: действие</option><option value="/me">/me: локальное действие</option><option value="/do">/do: окружение</option><option value="">без команды</option></select>
+          </label>
+          <label>Текст
+            <textarea id="newText" rows="3" maxlength="300" placeholder="Например: поздоровался с ***"></textarea>
+          </label>
+          <div class="deco">
+            <button class="chip" id="addField" type="button">＋ Поле (***)</button>
+            <select id="partColor" aria-label="Покрасить выделенное слово"></select>
+          </div>
+          <div class="deco">
+            <label for="newColor">Весь текст:</label>
+            <select id="newColor"></select>
+            <input id="newHex" type="color" value="#d4af37" aria-label="Свой оттенок">
+            <label><input id="newFlash" type="checkbox"> Мигание</label>
+          </div>
+        </div>
+        <div class="live">
+          <h3>Так будет в чате</h3>
+          <div class="preview" id="newPreview" aria-live="polite"></div>
+          <h3>Что скопируется</h3>
+          <div class="preview raw" id="newRaw"></div>
+          <div class="row">
+            <button class="btn primary" id="save">Сохранить команду</button>
+            <button class="chip" id="cancel" type="button" hidden>Отмена</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <div id="grid"></div>
+    <p class="muted center" id="status" role="status"></p>
+    </div>
+    </div>
+  </main>
+  <div id="toast" role="status"></div>
+  <script src="commands.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
