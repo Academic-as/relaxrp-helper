@@ -85,7 +85,22 @@ function modelCard(model, removable) {
   const details = element('div', { className: 'model-details' });
   details.append(element('h2', { textContent: model.title }));
   const role = typeof model.role === 'string' ? model.role.trim() : '';
-  if (role) details.append(element('span', { className: 'model-role', textContent: role }));
+  const metadata = element('div', { className: 'model-metadata' });
+  if (role) metadata.append(element('span', { className: 'model-role', textContent: role }));
+  if (model.nsfw === true) {
+    const warning = element('span', {
+      className: 'model-nsfw-badge',
+      textContent: 'NSFW',
+      tabIndex: 0
+    });
+    const warningText = 'NSFW: модель можно раздеть или она может быть изначально раздетой. Просматривайте на свой страх и риск.';
+    warning.setAttribute('aria-label', warningText);
+    warning.dataset.tooltip = warningText;
+    metadata.append(warning);
+  }
+  if (metadata.children.length) details.append(metadata);
+  const description = typeof model.description === 'string' ? model.description.trim() : '';
+  if (description) details.append(element('p', { className: 'model-description', textContent: description }));
   if (Number.isFinite(model.size) && model.size >= 0) {
     details.append(element('p', { className: 'model-size', textContent: `Размер: ${model.size} МБ` }));
   } else {
@@ -144,7 +159,7 @@ function render() {
   if (selectedRole && !roles.has(selectedRole)) selectedRole = '';
   const filtered = list.filter(model =>
     (!selectedRole || normalizeText(model.role) === selectedRole) &&
-    (!query || normalizeText(`${model.title} ${model.role || ''}`).includes(query))
+    (!query || normalizeText(`${model.title} ${model.role || ''} ${model.description || ''}`).includes(query))
   );
 
   $('myModels').hidden = ready;
@@ -186,6 +201,8 @@ function startModelEdit(model) {
   editingModelId = model.id;
   $('modelTitle').value = model.title;
   $('modelRole').value = typeof model.role === 'string' ? model.role : '';
+  $('modelDescription').value = typeof model.description === 'string' ? model.description : '';
+  $('modelNsfw').checked = model.nsfw === true;
   $('modelUrl').value = model.url;
   $('modelImage').value = typeof model.image === 'string' ? model.image : '';
   $('modelSize').value = Number.isFinite(model.size) ? String(model.size) : '';
@@ -263,6 +280,10 @@ $('importFile').addEventListener('change', async event => {
       const role = item.role === undefined || item.role === null
         ? ''
         : typeof item.role === 'string' ? item.role.trim() : null;
+      const description = item.description === undefined || item.description === null
+        ? ''
+        : typeof item.description === 'string' ? item.description.trim() : null;
+      const nsfw = item.nsfw === undefined ? false : item.nsfw;
       const url = typeof item.url === 'string' ? safeWebUrl(item.url) : '';
       const imageInput = typeof item.image === 'string' ? item.image.trim() : '';
       const image = imageInput ? safeWebUrl(imageInput) : '';
@@ -271,11 +292,13 @@ $('importFile').addEventListener('change', async event => {
         throw new Error(`Проверьте название и ссылку у записи ${index + 1}`);
       }
       if (role === null || role.length > 60) throw new Error(`Проверьте роль у записи ${index + 1}`);
+      if (description === null || description.length > 500) throw new Error(`Проверьте описание у записи ${index + 1}`);
+      if (typeof nsfw !== 'boolean') throw new Error(`Проверьте отметку NSFW у записи ${index + 1}`);
       if (imageInput && !image) throw new Error(`Некорректная ссылка на превью в записи ${index + 1}`);
       if (size !== null && (!Number.isFinite(size) || size < 0)) {
         throw new Error(`Некорректный размер в записи ${index + 1}`);
       }
-      return { title, role, url, image, size };
+      return { title, role, description, nsfw, url, image, size };
     });
 
     const existingUrls = new Set(models.map(model => safeWebUrl(model.url)));
@@ -301,6 +324,8 @@ $('modelForm').addEventListener('submit', event => {
   event.preventDefault();
   const title = $('modelTitle').value.trim();
   const role = $('modelRole').value.trim();
+  const description = $('modelDescription').value.trim();
+  const nsfw = $('modelNsfw').checked;
   const url = safeWebUrl($('modelUrl').value.trim());
   const imageInput = $('modelImage').value.trim();
   const image = imageInput ? safeWebUrl(imageInput) : '';
@@ -308,12 +333,13 @@ $('modelForm').addEventListener('submit', event => {
   const size = sizeInput ? Number(sizeInput) : null;
 
   if (!title || !url) return showToast('Укажите название и корректную ссылку на модель');
+  if (role.length > 60 || description.length > 500) return showToast('Роль или описание слишком длинные');
   if (imageInput && !image) return showToast('Ссылка на превью должна начинаться с http:// или https://');
   if (sizeInput && (!Number.isFinite(size) || size < 0)) return showToast('Укажите корректный размер файла');
 
   const isEditing = editingModelId !== null;
   const previousModels = models;
-  const model = { id: editingModelId || `model-${Date.now()}-${Math.random().toString(36).slice(2)}`, title, role, url, image, size };
+  const model = { id: editingModelId || `model-${Date.now()}-${Math.random().toString(36).slice(2)}`, title, role, description, nsfw, url, image, size };
   models = isEditing
     ? models.map(item => item.id === editingModelId ? model : item)
     : [...models, model];

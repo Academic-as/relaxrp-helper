@@ -26,7 +26,7 @@
         <span class="model-howto-chevron" aria-hidden="true">⌄</span>
       </summary>
       <div class="model-howto-content">
-        <p>Укажите ссылку на Workshop и, если есть, прямую ссылку на превью. Размер можно вписать вручную: статический сайт не может получить эти данные из Steam автоматически.</p>
+        <p>Укажите ссылку на Workshop и, если есть, прямую ссылку на превью. Размер можно вписать вручную: статический сайт не может получить эти данные из Steam автоматически. Отметка NSFW означает, что модель можно раздеть или она может быть изначально раздетой. Просматривайте её на свой страх и риск.</p>
       </div>
     </details>
 
@@ -64,6 +64,13 @@
             </label>
             <label>Роль
               <input id="modelRole" maxlength="60" placeholder="Медик, СПС или SCP-166">
+            </label>
+            <label class="model-description-field">Описание <span class="muted">(необязательно)</span>
+              <textarea id="modelDescription" rows="3" maxlength="500" placeholder="Например: кастомные анимации, особенности модели..."></textarea>
+            </label>
+            <label class="model-nsfw-option">
+              <input id="modelNsfw" type="checkbox">
+              <span><strong>NSFW</strong><small>Можно раздеть или модель уже раздетая</small></span>
             </label>
             <label>Ссылка на модель
               <input id="modelUrl" type="url" required placeholder="https://steamcommunity.com/sharedfiles/filedetails/?id=...">
