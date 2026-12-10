@@ -78,7 +78,10 @@ function card(cmd) {
   const button = el('button', { className: 'copy', textContent: '⧉ Копировать' });
   let inputs = [];
 
-  const parts = () => cmd.variants[chosen[id] || 0].text.split('***');
+  const parts = () => cmd.variants[chosen[id] || 0].text
+    .replaceAll('\\*', '\uE000')
+    .split('***')
+    .map(part => part.replaceAll('\uE000', '*'));
   const result = () => parts().reduce((out, part, i) => out + (inputs[i - 1].value.trim() || '***') + part);
   const update = () => paint(preview, decorate(result(), cmd.style));
   const build = () => {

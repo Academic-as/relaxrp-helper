@@ -1,7 +1,5 @@
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'outfitterModels';
-const READY_MODELS = [];
-
 function loadModels() {
   try {
     const models = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
@@ -52,7 +50,6 @@ function copyTextFallback(text) {
 
 let models = loadModels();
 let toastTimer;
-let category = 'mine';
 let selectedRole = '';
 let editingModelId = null;
 
@@ -144,8 +141,7 @@ function modelCard(model, removable) {
 }
 
 function render() {
-  const ready = category === 'ready';
-  const list = ready ? READY_MODELS : models;
+  const list = models;
   const query = normalizeText($('modelSearch').value);
   const roles = new Map();
   list.forEach(model => {
@@ -162,7 +158,6 @@ function render() {
     (!query || normalizeText(`${model.title} ${model.role || ''} ${model.description || ''}`).includes(query))
   );
 
-  $('myModels').hidden = ready;
   $('modelFilters').hidden = list.length === 0;
   const roleOptions = [...roles.entries()].sort((a, b) => a[1].label.localeCompare(b[1].label, 'ru'));
   const roleButtons = [
@@ -178,23 +173,14 @@ function render() {
     return button;
   });
   $('roleFilters').replaceChildren(...roleButtons);
-  $('modelGrid').replaceChildren(...filtered.map(model => modelCard(model, !ready)));
+  $('modelGrid').replaceChildren(...filtered.map(model => modelCard(model, true)));
   $('modelStatus').textContent = !list.length
-    ? ready
-      ? 'Проверенные модели пока не добавлены.'
-      : 'Пока нет моделей в вашей коллекции.'
+    ? 'Пока нет моделей в вашей коллекции.'
     : !filtered.length
       ? 'По выбранным условиям ничего не найдено.'
       : query || selectedRole
         ? `Найдено моделей: ${filtered.length}`
-        : `${ready ? 'Готовых / проверенных моделей' : 'Моих моделей'}: ${list.length}`;
-  [...$('modelTabs').querySelectorAll('.model-tab')].forEach(button => {
-    const selected = button.dataset.category === category;
-    button.classList.toggle('active', selected);
-    button.setAttribute('aria-pressed', String(selected));
-    const count = button.dataset.category === 'ready' ? READY_MODELS.length : models.length;
-    button.dataset.count = count ? String(count) : '';
-  });
+        : `Моих моделей: ${list.length}`;
 }
 
 function startModelEdit(model) {
@@ -224,15 +210,6 @@ function resetModelEdit(close = false) {
 }
 
 $('cancelModelEdit').addEventListener('click', () => resetModelEdit(true));
-
-$('modelTabs').addEventListener('click', event => {
-  const button = event.target.closest('.model-tab');
-  if (!button) return;
-  category = button.dataset.category;
-  selectedRole = '';
-  $('modelSearch').value = '';
-  render();
-});
 
 $('modelSearch').addEventListener('input', render);
 $('roleFilters').addEventListener('click', event => {
