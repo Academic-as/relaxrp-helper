@@ -510,7 +510,7 @@ nav#tabs { position: sticky; top: 12px; display: flex; flex-direction: column; g
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   border-bottom: 1px solid #30214f;
   border-radius: 17px 17px 0 0;
@@ -518,7 +518,7 @@ nav#tabs { position: sticky; top: 12px; display: flex; flex-direction: column; g
   color: #8e82aa;
   font-size: .85rem;
 }
-.model-image img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+.model-image img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; }
 .model-details { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 0; padding: 13px; }
 .model-details h2 { width: 100%; font-size: 1.05rem; line-height: 1.4; overflow-wrap: anywhere; }
 .model-metadata { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
