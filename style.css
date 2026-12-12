@@ -510,7 +510,7 @@ nav#tabs { position: sticky; top: 12px; display: flex; flex-direction: column; g
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   border-bottom: 1px solid #30214f;
   border-radius: 17px 17px 0 0;
