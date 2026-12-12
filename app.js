@@ -1,7 +1,6 @@
 const $ = id => document.getElementById(id);
 const FAV = '★ Избранное';
 const MINE = 'Мои';
-const RECENT = '🕘 Недавние';
 const COLORS = { white: ['Белый', '#ffffff'], purple: ['Фиолетовый', '#b45cff'], red: ['Красный', '#ff4545'], cyan: ['Голубой', '#22d3ee'], orange: ['Оранжевый', '#fb923c'], brown: ['Коричневый', '#b07a4a'], pink: ['Розовый', '#f472b6'], green: ['Зелёный', '#4ade80'], yellow: ['Жёлтый', '#fde047'], grey: ['Серый', '#9ca3af'], black: ['Чёрный', '#000000'], blue: ['Синий', '#3b82f6'] };
 const load = (name, fallback) => { try { return JSON.parse(localStorage.getItem(name)) ?? fallback; } catch { return fallback; } };
 const save = (name, value) => { try { localStorage.setItem(name, JSON.stringify(value)); } catch {} };
@@ -12,11 +11,11 @@ const chosen = {};
 let custom = load('custom', []);
 if (!Array.isArray(custom)) custom = [];
 const all = () => COMMANDS.concat(custom);
-let recent = load('recent', []);
-if (!Array.isArray(recent)) recent = [];
 let editing = null;
-const tabs = [...new Set(COMMANDS.map(c => c.tab)), MINE, RECENT, FAV];
+const tabs = [...new Set(COMMANDS.map(c => c.tab.startsWith('SCP-') ? 'SCP' : c.tab)), MINE, FAV];
 let tab = tabs[0];
+let humanRole = 'Все';
+let selectedSCP = 'Все';
 const key = c => c.id || c.tab + '|' + c.title;
 
 function el(tag, props = {}) {
@@ -78,10 +77,7 @@ function card(cmd) {
   const button = el('button', { className: 'copy', textContent: '⧉ Копировать' });
   let inputs = [];
 
-  const parts = () => cmd.variants[chosen[id] || 0].text
-    .replaceAll('\\*', '\uE000')
-    .split('***')
-    .map(part => part.replaceAll('\uE000', '*'));
+  const parts = () => cmd.variants[chosen[id] || 0].text.split('***');
   const result = () => parts().reduce((out, part, i) => out + (inputs[i - 1].value.trim() || '***') + part);
   const update = () => paint(preview, decorate(result(), cmd.style));
   const build = () => {
@@ -109,8 +105,6 @@ function card(cmd) {
     }
     try {
       await navigator.clipboard.writeText(decorate(result(), cmd.style));
-      recent = [id, ...recent.filter(k => k !== id)].slice(0, 12);
-      save('recent', recent);
       const at = chosen[id] || 0;
       if (cmd.series && at < cmd.variants.length - 1) {
         chosen[id] = at + 1;
@@ -165,12 +159,68 @@ function render() {
   let list;
   if (query) list = all().filter(c => JSON.stringify(c).toLowerCase().includes(query));
   else if (tab === FAV) list = all().filter(c => favorites.has(key(c)));
-  else if (tab === RECENT) list = recent.map(k => all().find(c => key(c) === k)).filter(Boolean);
+  else if (tab === 'SCP') list = all().filter(c => c.tab === 'SCP' || c.tab.startsWith('SCP-'));
   else list = all().filter(c => c.tab === tab);
+  if (!query && tab === 'Люди') {
+    list = list.filter(c => humanRole === 'Все' || c.group === humanRole);
+  }
+  if (!query && tab === 'SCP') {
+    list = list.filter(c => {
+      if (selectedSCP === 'Все') return true;
+      if (selectedSCP === 'Общие') return c.tab === 'SCP';
+      return c.tab === selectedSCP;
+    });
+  }
+
+  const roleTabs = $('roleTabs');
+  roleTabs.hidden = query !== '' || (tab !== 'Люди' && tab !== 'SCP');
+  if (!roleTabs.hidden) {
+    const options = tab === 'Люди'
+      ? (() => {
+          const roleOrder = ['Все', 'Общие', 'СПС', 'Медик', 'Психолог', 'СБ', 'Д-класс', 'ДЗ', 'ПХ', 'МОГ'];
+          const people = all().filter(c => c.tab === 'Люди');
+          const available = new Set(people.map(c => c.group));
+          return roleOrder.filter(role => role === 'Все' || available.has(role)).map(role => ({
+            name: role,
+            count: role === 'Все'
+              ? people.length
+              : people.filter(c => c.group === role).length,
+            active: humanRole === role,
+            onClick: () => { humanRole = role; render(); }
+          }));
+        })()
+      : (() => {
+          const scps = all().filter(c => c.tab === 'SCP' || c.tab.startsWith('SCP-'));
+          const names = ['Все', 'Общие', ...[...new Set(scps.map(c => c.tab).filter(name => name !== 'SCP'))].sort((a, b) => a.localeCompare(b, 'ru'))];
+          return names.map(name => ({
+            name,
+            count: name === 'Все'
+              ? scps.length
+              : name === 'Общие'
+                ? scps.filter(c => c.tab === 'SCP').length
+                : scps.filter(c => c.tab === name).length,
+            active: selectedSCP === name,
+            onClick: () => { selectedSCP = name; render(); }
+          }));
+        })();
+    roleTabs.setAttribute('aria-label', tab === 'Люди' ? 'Роли' : 'SCP');
+    roleTabs.replaceChildren(...options.map(option => {
+      const button = el('button', {
+        className: 'role-tab' + (option.active ? ' active' : ''),
+        textContent: `${option.name}${option.count ? ` · ${option.count}` : ''}`
+      });
+      button.type = 'button';
+      button.setAttribute('aria-pressed', String(option.active));
+      button.addEventListener('click', option.onClick);
+      return button;
+    }));
+  }
 
   const groups = {};
   list.forEach(c => {
-    const name = query || tab === FAV || tab === RECENT ? `${c.tab} · ${c.group || 'Разное'}` : c.group || 'Разное';
+    const name = query || tab === FAV || tab === 'SCP'
+      ? `${c.tab} · ${c.group || 'Разное'}`
+      : c.group || 'Разное';
     (groups[name] ||= []).push(c);
   });
   $('grid').replaceChildren(...Object.entries(groups).flatMap(([name, items]) => {
@@ -178,7 +228,7 @@ function render() {
     grid.append(...items.map(card));
     return [el('h2', { className: 'group', textContent: name }), grid];
   }));
-  const empty = { [FAV]: 'Нажмите ★ на карточке, чтобы добавить команду сюда', [RECENT]: 'Здесь появятся команды, которые вы копировали', [MINE]: 'Своих команд пока нет. Создайте первую в форме выше' };
+  const empty = { [FAV]: 'Нажмите ★ на карточке, чтобы добавить команду сюда', [MINE]: 'Своих команд пока нет. Создайте первую в форме выше' };
   $('status').textContent = list.length ? '' : !query && empty[tab] || 'Ничего не найдено';
   $('mine').hidden = query !== '' || tab !== MINE;
   const total = counts();
@@ -193,7 +243,13 @@ $('tabs').replaceChildren(...tabs.map(name => {
   const button = el('button', { className: 'tab' + (name === MINE ? ' sep' : '') });
   button.append(el('span', { textContent: name }), el('small'));
   button.dataset.name = name;
-  button.addEventListener('click', () => { tab = name; $('search').value = ''; render(); });
+  button.addEventListener('click', () => {
+    tab = name;
+    $('search').value = '';
+    if (name === 'Люди') humanRole = 'Все';
+    if (name === 'SCP') selectedSCP = 'Все';
+    render();
+  });
   return button;
 }));
 $('search').addEventListener('input', render);

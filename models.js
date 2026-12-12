@@ -210,6 +210,12 @@ function resetModelEdit(close = false) {
 }
 
 $('cancelModelEdit').addEventListener('click', () => resetModelEdit(true));
+$('modelTransfer').addEventListener('toggle', event => {
+  if (event.currentTarget.open) $('modelAdd').open = false;
+});
+$('modelAdd').addEventListener('toggle', event => {
+  if (event.currentTarget.open) $('modelTransfer').open = false;
+});
 
 $('modelSearch').addEventListener('input', render);
 $('roleFilters').addEventListener('click', event => {
@@ -217,15 +223,6 @@ $('roleFilters').addEventListener('click', event => {
   if (!button) return;
   selectedRole = button.dataset.role;
   render();
-});
-
-$('exportModels').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(JSON.stringify(models, null, 2));
-    showToast(`Экспортировано моделей: ${models.length}`);
-  } catch {
-    showToast('Не удалось скопировать JSON. Попробуйте скачать резервную копию');
-  }
 });
 
 $('downloadModels').addEventListener('click', () => {
@@ -236,7 +233,7 @@ $('downloadModels').addEventListener('click', () => {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(`Скачивается резервная копия: ${models.length} моделей`);
+  showToast(`Скачивается JSON-файл: ${models.length} моделей`);
 });
 
 $('importModels').addEventListener('click', () => $('importFile').click());

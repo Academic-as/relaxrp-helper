@@ -54,12 +54,11 @@
     <p class="muted model-status" id="modelStatus" role="status"></p>
     <section id="myModels">
       <div class="model-collection-tools">
-        <details class="model-transfer">
+        <details class="model-transfer" id="modelTransfer">
           <summary>Импорт / экспорт</summary>
           <div class="model-transfer-content">
             <div class="model-tools" aria-label="Перенос каталога">
-              <button class="chip" id="exportModels" type="button">Экспортировать JSON</button>
-              <button class="chip" id="downloadModels" type="button">Скачать резервную копию</button>
+              <button class="chip" id="downloadModels" type="button">Скачать JSON</button>
               <button class="chip" id="importModels" type="button">Импортировать JSON</button>
               <input id="importFile" type="file" accept=".json,application/json" hidden>
             </div>

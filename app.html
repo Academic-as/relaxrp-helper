@@ -7,15 +7,12 @@
   <link rel="icon" type="image/png" href="Academic.png">
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="commands-page">
-  <main class="wide-page commands-main">
-    <a class="interior-back" href="index.html">← На главную</a>
-    <header class="interior-hero">
-      <p class="interior-eyebrow"><span aria-hidden="true"></span> RELAXRP · ROLEPLAY</p>
-      <h1>RP-команды</h1>
-      <p>Выберите готовую отыгровку, заполните поля и скопируйте её одним нажатием.</p>
-    </header>
-    <input class="section-search" id="search" type="search" placeholder="Поиск по всем командам (клавиша /)" aria-label="Поиск">
+<body>
+  <main class="wide-page">
+    <a href="index.html">← На главную</a>
+    <h1>RP-команды</h1>
+    <p class="muted">Заполните поля, нажмите на команду, чтобы скопировать, и вставьте в чат.</p>
+    <input id="search" type="search" placeholder="Поиск по всем командам (клавиша /)" aria-label="Поиск">
     <div class="shell">
     <nav id="tabs" aria-label="Разделы"></nav>
     <div class="content">
@@ -27,6 +24,7 @@
       <label><input id="flash" type="checkbox"> Мигание</label>
       <button class="chip" id="clear" type="button">Стереть все поля</button>
     </div>
+    <nav id="roleTabs" class="role-tabs" aria-label="Роли" hidden></nav>
 
     <section id="mine" hidden>
       <div class="card howto">
